@@ -13,6 +13,13 @@ authors = [{ name = "Kaustubh Sharma" }]
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.24"]
 
+keywords = ["credit risk", "explainability", "monotonicity", "recourse", "verification", "xgboost", "lightgbm"]
+
+[project.urls]
+Repository = "https://github.com/Kaustubh3124/treeproof"
+Issues = "https://github.com/Kaustubh3124/treeproof/issues"
+Changelog = "https://github.com/Kaustubh3124/treeproof/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 test = ["pytest", "scikit-learn", "xgboost", "lightgbm"]
 
