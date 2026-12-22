@@ -1,0 +1,642 @@
+[
+ {
+  "model": "sklearn GBM",
+  "auc": 0.7692857142857144,
+  "feature": "months",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 2.596999365251577,
+  "bound": 2.5969993653425263,
+  "data_only": 2.4094208007397917,
+  "nodes": 161,
+  "seconds": 0.11842046700002129,
+  "witness": [
+   [
+    0.0,
+    7.0,
+    18424.0,
+    4.0,
+    3.0,
+    4.0,
+    75.0,
+    1.0
+   ],
+   [
+    0.0,
+    72.0,
+    18424.0,
+    4.0,
+    3.0,
+    4.0,
+    75.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "sklearn GBM",
+  "auc": 0.7692857142857144,
+  "feature": "amount",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 3.7194901332286463,
+  "bound": 3.7194901333195958,
+  "data_only": 3.135928508817218,
+  "nodes": 385,
+  "seconds": 0.2601273999999876,
+  "witness": [
+   [
+    0.0,
+    72.0,
+    466.0,
+    4.0,
+    1.0,
+    4.0,
+    53.0,
+    1.0
+   ],
+   [
+    0.0,
+    72.0,
+    11102.0,
+    4.0,
+    1.0,
+    4.0,
+    53.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "sklearn GBM",
+  "auc": 0.7692857142857144,
+  "feature": "instalment_rate",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 1.1072735813086183,
+  "bound": 1.1072735813995678,
+  "data_only": 0.8624722198535681,
+  "nodes": 18,
+  "seconds": 0.016410007999979825,
+  "witness": [
+   [
+    0.0,
+    72.0,
+    11102.0,
+    4.0,
+    3.0,
+    1.0,
+    62.0,
+    1.0
+   ],
+   [
+    0.0,
+    72.0,
+    11102.0,
+    4.0,
+    3.0,
+    4.0,
+    62.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "sklearn GBM",
+  "auc": 0.7692857142857144,
+  "feature": "employment",
+  "direction": "decreasing",
+  "status": "violated",
+  "worst": 0.8484438478835727,
+  "bound": 0.8484438479745222,
+  "data_only": 0.6523817921772184,
+  "nodes": 86,
+  "seconds": 0.0490406129999883,
+  "witness": [
+   [
+    0.0,
+    13.0,
+    8630.0,
+    0.0,
+    0.0,
+    1.0,
+    61.0,
+    1.0
+   ],
+   [
+    0.0,
+    13.0,
+    8630.0,
+    0.0,
+    3.0,
+    1.0,
+    61.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "sklearn GBM",
+  "auc": 0.7692857142857144,
+  "feature": "savings",
+  "direction": "decreasing",
+  "status": "violated",
+  "worst": 0.6576552949754841,
+  "bound": 0.6576552950664336,
+  "data_only": 0.3906819924862639,
+  "nodes": 129,
+  "seconds": 0.0750293400000146,
+  "witness": [
+   [
+    1.0,
+    72.0,
+    3946.0,
+    0.0,
+    3.0,
+    1.0,
+    20.0,
+    1.0
+   ],
+   [
+    1.0,
+    72.0,
+    3946.0,
+    1.0,
+    3.0,
+    1.0,
+    20.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "XGBoost",
+  "auc": 0.7744444444444444,
+  "feature": "months",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 1.6812086460995488,
+  "bound": 1.6812086461904983,
+  "data_only": 1.5089579820632935,
+  "nodes": 73,
+  "seconds": 0.06106799900004489,
+  "witness": [
+   [
+    3.0,
+    8.0,
+    18424.0,
+    4.0,
+    3.0,
+    4.0,
+    75.0,
+    1.0
+   ],
+   [
+    3.0,
+    72.0,
+    18424.0,
+    4.0,
+    3.0,
+    4.0,
+    75.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "XGBoost",
+  "auc": 0.7744444444444444,
+  "feature": "amount",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 1.9194433028751519,
+  "bound": 1.9194433029661013,
+  "data_only": 1.901850700378418,
+  "nodes": 107,
+  "seconds": 0.06277036099999123,
+  "witness": [
+   [
+    0.0,
+    13.0,
+    730.0,
+    2.0,
+    1.0,
+    1.0,
+    23.0,
+    1.0
+   ],
+   [
+    0.0,
+    13.0,
+    2827.0,
+    2.0,
+    1.0,
+    1.0,
+    23.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "XGBoost",
+  "auc": 0.7744444444444444,
+  "feature": "instalment_rate",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 0.3614102089777589,
+  "bound": 0.36141020906870835,
+  "data_only": 0.21230673789978027,
+  "nodes": 13,
+  "seconds": 0.008238835999975436,
+  "witness": [
+   [
+    0.0,
+    44.0,
+    18424.0,
+    4.0,
+    1.0,
+    1.0,
+    75.0,
+    1.0
+   ],
+   [
+    0.0,
+    44.0,
+    18424.0,
+    4.0,
+    1.0,
+    4.0,
+    75.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "XGBoost",
+  "auc": 0.7744444444444444,
+  "feature": "employment",
+  "direction": "decreasing",
+  "status": "violated",
+  "worst": 0.5832494775531814,
+  "bound": 0.5832494776441308,
+  "data_only": 0.5379934012889862,
+  "nodes": 23,
+  "seconds": 0.020538550000026135,
+  "witness": [
+   [
+    0.0,
+    72.0,
+    3834.0,
+    2.0,
+    1.0,
+    4.0,
+    61.0,
+    4.0
+   ],
+   [
+    0.0,
+    72.0,
+    3834.0,
+    2.0,
+    4.0,
+    4.0,
+    61.0,
+    4.0
+   ]
+  ]
+ },
+ {
+  "model": "XGBoost",
+  "auc": 0.7744444444444444,
+  "feature": "savings",
+  "direction": "decreasing",
+  "status": "violated",
+  "worst": 0.13345625740475953,
+  "bound": 0.133456257495709,
+  "data_only": 0.13345706462860107,
+  "nodes": 79,
+  "seconds": 0.04925561700002845,
+  "witness": [
+   [
+    0.0,
+    8.0,
+    432.0,
+    0.0,
+    2.0,
+    1.0,
+    23.0,
+    1.0
+   ],
+   [
+    0.0,
+    8.0,
+    432.0,
+    4.0,
+    2.0,
+    1.0,
+    23.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "LightGBM",
+  "auc": 0.7773015873015874,
+  "feature": "months",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 0.897092110711128,
+  "bound": 0.8970921108020775,
+  "data_only": 0.8727931700044007,
+  "nodes": 113,
+  "seconds": 0.05528282900002068,
+  "witness": [
+   [
+    2.0,
+    15.0,
+    18424.0,
+    4.0,
+    1.0,
+    4.0,
+    35.0,
+    1.0
+   ],
+   [
+    2.0,
+    72.0,
+    18424.0,
+    4.0,
+    1.0,
+    4.0,
+    35.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "LightGBM",
+  "auc": 0.7773015873015874,
+  "feature": "amount",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 2.1795542082427346,
+  "bound": 2.179554208333684,
+  "data_only": 2.031055841438892,
+  "nodes": 93,
+  "seconds": 0.06412339000002021,
+  "witness": [
+   [
+    0.0,
+    13.0,
+    747.0,
+    2.0,
+    1.0,
+    4.0,
+    29.0,
+    1.0
+   ],
+   [
+    0.0,
+    13.0,
+    3658.0,
+    2.0,
+    1.0,
+    4.0,
+    29.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "LightGBM",
+  "auc": 0.7773015873015874,
+  "feature": "instalment_rate",
+  "direction": "increasing",
+  "status": "violated",
+  "worst": 0.11774945510205725,
+  "bound": 0.11774945519300672,
+  "data_only": 0.08421686115995597,
+  "nodes": 15,
+  "seconds": 0.006109436999963691,
+  "witness": [
+   [
+    0.0,
+    19.0,
+    18424.0,
+    0.0,
+    2.0,
+    2.0,
+    52.0,
+    1.0
+   ],
+   [
+    0.0,
+    19.0,
+    18424.0,
+    0.0,
+    2.0,
+    3.0,
+    52.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "LightGBM",
+  "auc": 0.7773015873015874,
+  "feature": "employment",
+  "direction": "decreasing",
+  "status": "violated",
+  "worst": 0.3209410762920015,
+  "bound": 0.320941076382951,
+  "data_only": 0.2557120223421765,
+  "nodes": 11,
+  "seconds": 0.014504697000006672,
+  "witness": [
+   [
+    1.0,
+    72.0,
+    18424.0,
+    3.0,
+    1.0,
+    2.0,
+    61.0,
+    1.0
+   ],
+   [
+    1.0,
+    72.0,
+    18424.0,
+    3.0,
+    4.0,
+    2.0,
+    61.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "LightGBM",
+  "auc": 0.7773015873015874,
+  "feature": "savings",
+  "direction": "decreasing",
+  "status": "violated",
+  "worst": 0.16769409231892496,
+  "bound": 0.16769409240987443,
+  "data_only": 0.16769409231976717,
+  "nodes": 21,
+  "seconds": 0.018579903999977887,
+  "witness": [
+   [
+    0.0,
+    8.0,
+    405.0,
+    0.0,
+    1.0,
+    2.0,
+    21.0,
+    1.0
+   ],
+   [
+    0.0,
+    8.0,
+    405.0,
+    2.0,
+    1.0,
+    2.0,
+    21.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "model": "XGBoost, constrained",
+  "auc": 0.7792063492063492,
+  "feature": "months",
+  "direction": "increasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.01602670400001216,
+  "witness": null
+ },
+ {
+  "model": "XGBoost, constrained",
+  "auc": 0.7792063492063492,
+  "feature": "amount",
+  "direction": "increasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.06477696500002139,
+  "witness": null
+ },
+ {
+  "model": "XGBoost, constrained",
+  "auc": 0.7792063492063492,
+  "feature": "instalment_rate",
+  "direction": "increasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.008658203000038611,
+  "witness": null
+ },
+ {
+  "model": "XGBoost, constrained",
+  "auc": 0.7792063492063492,
+  "feature": "employment",
+  "direction": "decreasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.011495045000003756,
+  "witness": null
+ },
+ {
+  "model": "XGBoost, constrained",
+  "auc": 0.7792063492063492,
+  "feature": "savings",
+  "direction": "decreasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.011202444999980798,
+  "witness": null
+ },
+ {
+  "model": "LightGBM, constrained",
+  "auc": 0.778941798941799,
+  "feature": "months",
+  "direction": "increasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.01658434899997019,
+  "witness": null
+ },
+ {
+  "model": "LightGBM, constrained",
+  "auc": 0.778941798941799,
+  "feature": "amount",
+  "direction": "increasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.013512564999984988,
+  "witness": null
+ },
+ {
+  "model": "LightGBM, constrained",
+  "auc": 0.778941798941799,
+  "feature": "instalment_rate",
+  "direction": "increasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.00994541099998969,
+  "witness": null
+ },
+ {
+  "model": "LightGBM, constrained",
+  "auc": 0.778941798941799,
+  "feature": "employment",
+  "direction": "decreasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.01577380800000583,
+  "witness": null
+ },
+ {
+  "model": "LightGBM, constrained",
+  "auc": 0.778941798941799,
+  "feature": "savings",
+  "direction": "decreasing",
+  "status": "proved",
+  "worst": 0.0,
+  "bound": 9.094947017729282e-11,
+  "data_only": 0.0,
+  "nodes": 0,
+  "seconds": 0.01285362700002679,
+  "witness": null
+ }
+]
