@@ -10,6 +10,7 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 import xgboost as xgb
+from sklearn.base import clone
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
@@ -24,11 +25,15 @@ EMPLOYMENT = {"A71": 0, "A72": 1, "A73": 2, "A74": 3, "A75": 4}
 NAMES = ["checking", "months", "amount", "savings", "employment", "instalment_rate", "age", "existing_loans"]
 
 
-def read():
+def read(blank_savings=False):
+    """A65 means "unknown / no savings account". Coded as the top level here, or left blank."""
     rows = list(csv.reader(open(HERE / "data" / "german.csv")))
     X = [[CHECKING[r[0]], int(r[1]), int(r[4]), SAVINGS[r[5]], EMPLOYMENT[r[6]], int(r[7]), int(r[12]), int(r[15])]
          for r in rows]
-    return np.array(X, dtype=float), np.array([int(r[20] == "2") for r in rows])   # 1 = bad loan
+    X = np.array(X, dtype=float)
+    if blank_savings:
+        X[X[:, 3] == SAVINGS["A65"], 3] = np.nan
+    return X, np.array([int(r[20] == "2") for r in rows])   # 1 = bad loan
 
 
 # What a credit officer would expect of the risk score.
@@ -37,8 +42,6 @@ CLAIMS = [("months", "increasing"), ("amount", "increasing"), ("instalment_rate"
 
 
 def main(limit=8):
-    X, y = read()
-    Xa, Xb, ya, yb = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
     signs = [dict(CLAIMS).get(n) for n in NAMES]
     mono = [{"increasing": 1, "decreasing": -1, None: 0}[s] for s in signs]
     common = dict(learning_rate=0.05, max_depth=3, random_state=0)
@@ -49,8 +52,12 @@ def main(limit=8):
         "XGBoost, constrained": xgb.XGBClassifier(n_estimators=100, n_jobs=1, monotone_constraints=tuple(mono), **common),
         "LightGBM, constrained": lgb.LGBMClassifier(n_estimators=100, n_jobs=1, verbose=-1, monotone_constraints=mono, **common),
     }
+    models["XGBoost, savings blank"] = clone(models["XGBoost"])
+    models["XGBoost, constrained, savings blank"] = clone(models["XGBoost, constrained"])
     report = []
     for name, model in models.items():
+        X, y = read(blank_savings="blank" in name)
+        Xa, Xb, ya, yb = train_test_split(X, y, test_size=0.3, random_state=0, stratify=y)
         model.fit(Xa, ya)
         auc = roc_auc_score(yb, model.predict_proba(Xb)[:, 1])
         ens = tp.load(model, X, names=NAMES)
@@ -67,7 +74,7 @@ def main(limit=8):
                   f"found by testing the data {seen:.3f}  [{r.nodes} nodes, {r.seconds:.1f}s{check}]", flush=True)
             report.append(dict(model=name, auc=auc, feature=feature, direction=direction, status=r.status,
                                worst=r.worst, bound=r.bound, data_only=seen, nodes=r.nodes, seconds=r.seconds,
-                               witness=r.witness))
+                               witness=r.witness and [[None if v != v else v for v in x] for x in r.witness]))
         if name == "XGBoost, constrained":
             recourse(ens, X)
     (HERE / "german_credit_results.json").write_text(json.dumps(report, indent=1))
@@ -75,7 +82,8 @@ def main(limit=8):
 
 def observed(ens, X, j, direction):
     """Usual practice: vary the feature for every real applicant and look for a violation."""
-    values = np.array(ens.uppers[j])
+    X = X[~np.isnan(X[:, j])]
+    values = np.array(ens.uppers[j][:ens.last(j) + 1])
     grid = np.repeat(X, len(values), axis=0)
     grid[:, j] = np.tile(values, len(X))
     s = np.asarray(ens.raw_score(grid), dtype=float).reshape(len(X), -1)

@@ -28,12 +28,21 @@ MODELS = {
     "lightgbm": lambda s: lgb.LGBMClassifier(n_estimators=6, max_depth=2, random_state=s, verbose=-1, n_jobs=1),
 }
 CASES = [(m, s) for m in MODELS for s in range(4)]
+# The same questions with blanks: seen in training, or only allowed when asking.
+CASES += [(m + how, s) for m in ("forest", "xgboost", "lightgbm") for how in ("+nan", "+late") for s in range(3)]
+CASES = [c for c in CASES if not c[0].startswith("forest+late")]    # scikit-learn refuses unseen blanks
 
 
 def fitted(kind, seed):
     X, y = data(seed)
+    kind, _, how = kind.partition("+")
+    holes = X.copy()
+    r = np.random.default_rng(seed)
+    holes[(r.random(X.shape) < (0.15 + 0.3 * y[:, None])) & [True, True, False]] = np.nan
+    if how == "nan":
+        X = holes
     model = MODELS[kind](seed).fit(X, y)
-    return tp.load(model, X), X
+    return tp.load(model, X, missing={0: True, 1: True} if how == "late" else None), (holes if how else X)
 
 
 def table(ens):
@@ -61,7 +70,7 @@ def test_monotone_agrees_with_brute_force(kind, seed):
     ens, _ = fitted(kind, seed)
     F = table(ens)
     for j, direction in itertools.product(range(3), ("increasing", "decreasing")):
-        G = np.moveaxis(F if direction == "increasing" else -F, j, 0)
+        G = np.moveaxis(F if direction == "increasing" else -F, j, 0)[:ens.last(j) + 1]
         worst = max(int((G[a] - G[b]).max()) for a in range(len(G)) for b in range(a, len(G)))
         r = tp.check_monotone(ens, j, direction, maximize=True)
         assert r.worst == worst / tp.model.SCALE
@@ -71,7 +80,8 @@ def test_monotone_agrees_with_brute_force(kind, seed):
             tp.check_certificate(json.loads(json.dumps(r.certificate)), ens)
         else:
             a, b = r.witness
-            assert a[j] < b[j] and all(a[f] == b[f] for f in range(3) if f != j)
+            assert a[j] < b[j]
+            np.testing.assert_array_equal(np.delete(a, j), np.delete(b, j))
             drop = np.subtract(*ens.raw_score(np.array([a, b])).astype(float))
             assert (drop if direction == "increasing" else -drop) == pytest.approx(r.worst, abs=2e-6)
 
@@ -80,15 +90,17 @@ def test_monotone_agrees_with_brute_force(kind, seed):
 def test_recourse_agrees_with_brute_force(kind, seed):
     ens, X = fitted(kind, seed)
     F = table(ens)
-    actions = {0: {"direction": "decrease", "cost": 1.0}, 1: {"cost": 2.5}}
     scores = np.array([ens.score(x) for x in X])
     for i, q in itertools.product(np.argsort(-scores)[[0, 20, 60]], (0.0, 0.05, 0.4)):
         threshold = np.quantile(scores, q) - (1e-3 if q == 0 else -1e-6)
         x = X[i].copy()
+        actions = {0: {"direction": "decrease", "cost": 1.0}, 1: {"cost": 2.5}}
+        actions = {f: a for f, a in actions.items() if not np.isnan(x[f])}
         home = [ens.cell(f, v) for f, v in enumerate(x)]
         x = [float(np.float32(v)) if ens.kinds[f] == "f32" else v for f, v in enumerate(x)]
         best = np.inf
-        for a, b in itertools.product(range(home[0] + 1), range(len(ens.uppers[1]))):
+        for a, b in itertools.product(range(home[0] + 1) if 0 in actions else [home[0]],
+                                      range(ens.last(1) + 1) if 1 in actions else [home[1]]):
             if F[a, b, home[2]] / tp.model.SCALE > threshold - 1e-10:
                 continue
             cost = 0.0 if a == home[0] else x[0] - ens.uppers[0][a]
@@ -102,7 +114,8 @@ def test_recourse_agrees_with_brute_force(kind, seed):
         else:
             assert r.status == "optimal" and r.cost == pytest.approx(best)
             assert ens.raw_score(np.array([r.point]))[0] <= threshold + 2e-6
-            assert r.point[2] == x[2] and r.point[0] <= x[0]
+            assert r.point[2] == x[2] and not r.point[0] > x[0]
+            np.testing.assert_array_equal(np.isnan(r.point), np.isnan(x))
 
 
 @pytest.fixture(scope="module")
@@ -173,8 +186,34 @@ def test_unsupported_inputs_are_refused():
         tp.load(GradientBoostingClassifier(n_estimators=2).fit(X, y + (X[:, 0] > 4)), X)
     model = MODELS["xgboost"](0).fit(X, y)
     bad = X.copy()
-    bad[0, 0] = np.nan
+    bad[0, 0] = np.inf
     with pytest.raises(tp.UnsupportedModel):
         tp.load(model, bad)
+    with pytest.raises(tp.UnsupportedModel, match="-999"):
+        tp.load(xgb.XGBClassifier(n_estimators=2, missing=-999).fit(X, y), X)
+    with pytest.raises(tp.UnsupportedModel, match="cannot score"):
+        tp.load(MODELS["sklearn"](0).fit(X, y), X, missing={0: True})
     with pytest.raises(tp.UnsupportedModel):
         tp.load(object(), X)
+
+
+def test_missing_values_are_part_of_the_claim():
+    """Forgetting the blanks, or inventing a rule for them, must not pass."""
+    ens, X = fitted("xgboost+nan", 0)
+    assert ens.missing == [True, True, False]
+    worst = tp.check_monotone(ens, 0, maximize=True).worst
+    cert = tp.check_monotone(ens, 0, tol=worst + 1e-4).certificate
+    assert "covers missing x1" in tp.check_certificate(cert, ens)
+    with pytest.raises(tp.CertificateError):
+        tp.check_certificate({**cert, "missing": [False, False, False]}, ens)
+    blank = next(x for x in X if np.isnan(x[1]))
+    with pytest.raises(ValueError, match="missing"):
+        tp.find_recourse(ens, blank, 0.0, {1: {}})
+
+
+def test_version_1_certificates_still_check():
+    ens, _ = fitted("xgboost", 1)
+    worst = tp.check_monotone(ens, 0, maximize=True).worst
+    cert = dict(tp.check_monotone(ens, 0, tol=worst + 1e-4).certificate, format="treeproof/1")
+    del cert["missing"]
+    tp.check_certificate(cert, ens)

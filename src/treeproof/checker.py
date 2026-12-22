@@ -108,21 +108,27 @@ def check_certificate(cert, ensemble=None):
 
 
 def _check(cert, ensemble):
-    _need(cert["format"] == "treeproof/1", "unknown format")
+    _need(cert["format"] in ("treeproof/1", "treeproof/2"), "unknown format")
     kind, cells, trees, proof = cert["kind"], cert["cells"], cert["trees"], cert["proof"]
     _need(kind in ("monotone", "recourse"), "unknown claim")
+    # missing[f]: the last cell of feature f stands for "no value". Version 1 had none.
+    missing = cert["missing"] if cert["format"] == "treeproof/2" else [False] * len(cells)
     _need(all(_is_int(c) and c > 0 for c in cells), "bad grid")
+    _need(len(missing) == len(cells) == len(cert["names"]) and
+          all(type(m) is bool and c > m for m, c in zip(missing, cells)), "bad grid")
     for t in trees:
         _check_tree(t, cells)
     if ensemble is not None:
         same = json.loads(json.dumps(ensemble.trees)) == trees
-        _need(same and [len(u) for u in ensemble.uppers] == cells and ensemble.names == cert["names"],
+        _need(same and [len(u) for u in ensemble.uppers] == cells and ensemble.names == cert["names"]
+              and ensemble.missing == missing,
               "the certificate is about a different model")
 
     if kind == "monotone":
         feature, sign, eps = cert["feature"], cert["sign"], cert["eps"]
         _need(_is_int(feature) and 0 <= feature < len(cells) and sign in (1, -1) and _is_int(eps), "bad claim")
-        box = tuple((0, c - 1) for c in cells) + ((0, cells[feature] - 1),)
+        present = (0, cells[feature] - 1 - missing[feature])
+        box = tuple(present if f == feature else (0, c - 1) for f, c in enumerate(cells)) + (present,)
 
         def leaf_ok(box, regions):
             return sum(max(v for _, v in r) for r in regions) <= eps
@@ -134,6 +140,8 @@ def _check(cert, ensemble):
         _need([len(r) for r in costs] == cells and len(low) == len(high) == len(home) == len(cells), "bad claim")
         for f, row in enumerate(costs):
             _need(0 <= low[f] <= home[f] <= high[f] < cells[f] and row[home[f]] == 0, "bad action range")
+            blank = cells[f] - 1 if missing[f] else None
+            _need(high[f] != blank or low[f] == blank, "values may not become or stop being missing")
             _need(all(row[c] >= row[c + 1] for c in range(home[f])) and
                   all(row[c] <= row[c + 1] for c in range(home[f], cells[f] - 1)),
                   "cost must grow with the size of the change")
@@ -178,6 +186,9 @@ def _check(cert, ensemble):
                           if feature is None or sub[feature][0] <= sub[-1][1] else []))
     size = f"{len(trees)} trees, {leaves} cases checked"
     if kind == "monotone":
+        blanks = [n for n, m in zip(cert["names"], missing) if m and n != cert["names"][feature]]
+        if blanks:
+            size += f"; covers missing {', '.join(blanks)}"
         tol = (eps + len(trees)) / cert["scale"]
         verb = "lowers" if sign == 1 else "raises"
         return f"Raising {cert['names'][feature]} alone never {verb} the score by more than {tol:.2g} ({size})."

@@ -27,6 +27,8 @@ Models trained on [German Credit](https://archive.ics.uci.edu/dataset/144/statlo
 - With monotone constraints on, all 10 claims were proved for XGBoost and LightGBM, and test AUC did not fall (0.779 against 0.774 and 0.777, on one 300-row split).
 - Of 300 applicants declined by the constrained XGBoost model, 288 got a provably cheapest route to approval. For the other 12, treeproof proved that no permitted change would work.
 
+**A note on savings.** The data marks 183 applicants' savings as "unknown or none". The models above code that as the top savings level, which is a crude choice. Treating it as missing instead gives the same picture: all 5 claims are still false for plain XGBoost (8 to 72 months now cuts predicted risk from 21.1% to 4.5%), and all 5 are proved for the constrained model, blanks included.
+
 Reproduce it with `python examples/german_credit.py`.
 
 ## Use it
@@ -61,6 +63,12 @@ python -m treeproof months.json
 
 `checker.py` is one standard-library file that shares no code with the search and also runs on its own.
 
+### Missing values
+
+If a column of `X` contains NaN, that feature may be missing, and every proof covers applicants with it blank. Each library's own rule for blanks is followed exactly. Use `missing={"savings": True}` to include blanks that `X` doesn't happen to contain.
+
+The feature being tested is always present, because "raising" a blank has no meaning. In recourse, a blank stays blank.
+
 ## How it works
 
 1. **Exact grid.** Trees only compare features with thresholds, so the input space splits into finitely many cells where the score is constant. Thresholds are rounded to match each library's own rules (`<` or `<=`, single or double precision). Scores become 64-bit integers, so rounding can't hide a violation.
@@ -68,14 +76,14 @@ python -m treeproof months.json
 3. **Branch and bound.** Adding up each tree's largest reachable value limits the whole ensemble. The search keeps splitting the most promising region until the limit meets a real example or falls below the tolerance.
 4. **Certificate.** The splits form a proof. The checker walks it and recomputes every limit in integer arithmetic.
 
-The tests compare every answer with brute-force enumeration on small models from all four supported families, and confirm that tampered certificates are rejected.
+The tests compare every answer with brute-force enumeration on small models from gradient boosting, forests, XGBoost and LightGBM, with and without missing values, and confirm that tampered certificates are rejected.
 
 ## Limits
 
-- **Size.** The problem is NP-hard in general. With 10 seconds per question on German Credit, models of 300 trees at depth 3 and 100 trees at depth 6 were solved exactly. At 300 trees of depth 4, one question in five ran out of time, leaving a 15% gap. Run `python examples/scaling.py` to see it.
+- **Size.** The problem is NP-hard in general. With 10 seconds per question on German Credit, models of 300 trees at depth 3 and 100 trees at depth 6 were solved exactly. At 300 trees of depth 4, one question in five ran out of time, leaving a gap of about 15%. Run `python examples/scaling.py` to see it.
 - **What a proof covers.** Every combination of feature values within their ranges, including unrealistic ones, so a counterexample may be an unlikely applicant. Links between features, such as one-hot groups, are not modelled.
 - **What you still trust.** The checker verifies the maths about the parsed model. Parsing is tested against the original model, not proved. A claim holds up to a small tolerance (1e-6 by default) to allow for the libraries' own rounding.
-- **Not supported.** Missing values, categorical splits, multi-class models and early-stopped XGBoost models. These are refused where they can be detected.
+- **Not supported.** Categorical splits, multi-class models, missing-value markers other than NaN, and early-stopped XGBoost models. These are refused where they can be detected.
 - **Not legal advice.** A monotone model is not automatically a fair or compliant one. German Credit is old and small, and is used here only as a public benchmark.
 
 ## Related work

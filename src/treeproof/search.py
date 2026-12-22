@@ -147,7 +147,8 @@ def check_monotone(ens, feature, direction="increasing", *, tol=1e-6, time_limit
     """Prove or refute that raising ``feature`` alone never moves the score the wrong way.
 
     ``direction="increasing"`` claims the score never falls by more than ``tol``.
-    The search stops at the first violation unless ``maximize`` is set, in which case
+    The feature itself is taken to be present; the others may be missing if the domain
+    allows it. The search stops at the first violation unless ``maximize`` is set, in which case
     it looks for the largest one.
     """
     if direction not in ("increasing", "decreasing"):
@@ -155,7 +156,9 @@ def check_monotone(ens, feature, direction="increasing", *, tol=1e-6, time_limit
     start = time.perf_counter()
     j, d = ens.index(feature), ens.n_features
     sign = 1 if direction == "increasing" else -1
-    tops = [len(u) - 1 for u in ens.uppers]
+    cells = [len(u) for u in ens.uppers]
+    tops = [c - 1 for c in cells]
+    tops[j] = ens.last(j)               # "raising" a missing value has no meaning
     # Each leaf is rounded by at most half a unit, so a pair difference by at most one.
     slack = len(ens.trees)
     eps = int(tol * SCALE) - slack
@@ -182,10 +185,10 @@ def check_monotone(ens, feature, direction="increasing", *, tol=1e-6, time_limit
     boxes = _Boxes(groups, d + 1, pair=(j, d))
 
     def value(p):
-        cells = [int(v) for v in p[:d]]
-        low = ens.score_cells(cells)
-        cells[j] = int(p[d])
-        return sign * (low - ens.score_cells(cells))
+        row = [int(v) for v in p[:d]]
+        low = ens.score_cells(row)
+        row[j] = int(p[d])
+        return sign * (low - ens.score_cells(row))
 
     lo = np.zeros(d + 1, dtype=np.int32)
     hi = np.array(tops + [tops[j]], dtype=np.int32)
@@ -244,7 +247,8 @@ def check_monotone(ens, feature, direction="increasing", *, tol=1e-6, time_limit
         witness = (x_low, x_high)
     cert = None
     if status == "proved":
-        cert = {"format": "treeproof/1", "kind": "monotone", "names": ens.names, "cells": [t + 1 for t in tops],
+        cert = {"format": "treeproof/2", "kind": "monotone", "names": ens.names, "cells": cells,
+                "missing": ens.missing,
                 "trees": _nest(ens), "scale": SCALE, "feature": j, "sign": sign, "eps": eps, "proof": proof}
     return MonotoneResult(status, ens.names[j], direction, best / SCALE, (remaining + slack) / SCALE,
                           witness, nodes, time.perf_counter() - start, cert)
@@ -256,7 +260,7 @@ def find_recourse(ens, x, threshold, actions, *, time_limit=60.0):
     ``actions`` maps each changeable feature to a dict with optional keys
     ``direction`` ("increase", "decrease" or "any"), ``cost`` per unit (default 1),
     ``min`` and ``max``. Features not listed stay fixed. The cost is the weighted sum of
-    absolute changes. "impossible" means no permitted change reaches the threshold.
+    absolute changes. A value that is missing in ``x`` stays missing. "impossible" means no permitted change reaches the threshold.
     """
     start = time.perf_counter()
     d = ens.n_features
@@ -275,15 +279,18 @@ def find_recourse(ens, x, threshold, actions, *, time_limit=60.0):
     lo, hi, costs = home.copy(), home.copy(), []
     for f in range(d):
         a = actions.get(f)
-        n = len(ens.uppers[f])
+        n = ens.last(f) + 1             # cells of present values
         if a is None:
-            costs.append([0.0] * n)
+            costs.append([0.0] * len(ens.uppers[f]))
             continue
+        if home[f] == n:
+            raise ValueError(f"{ens.names[f]} is missing for this row, so it cannot be an action")
         unit = float(a.get("cost", 1.0))
         way = a.get("direction", "any")
         if unit < 0 or way not in ("increase", "decrease", "any"):
             raise ValueError(f"bad action for {ens.names[f]}: {a}")
         costs.append([unit * abs(target(f, c) - x[f]) for c in range(n)])
+        costs[f] += costs[f][-1:] * ens.missing[f]      # unreachable, but the table is complete
         smallest, largest = a.get("min", -np.inf), a.get("max", np.inf)
         if way != "decrease":
             while hi[f] + 1 < n and target(f, hi[f] + 1) <= largest:
@@ -334,11 +341,12 @@ def find_recourse(ens, x, threshold, actions, *, time_limit=60.0):
     seconds = time.perf_counter() - start
     if timed_out:
         return RecourseResult("unknown", None, {}, None, reached, nodes, seconds)
-    cert = {"format": "treeproof/1", "kind": "recourse", "names": ens.names, "cells": [t + 1 for t in tops],
+    cert = {"format": "treeproof/2", "kind": "recourse", "names": ens.names, "cells": [t + 1 for t in tops],
+            "missing": ens.missing,
             "trees": _nest(ens), "scale": SCALE, "home": home, "root": root, "limit": limit,
             "costs": costs, "cost": reached if found else None, "point": found, "proof": proof}
     if found is None:
         return RecourseResult("impossible", None, {}, None, float("inf"), nodes, seconds, cert)
     point = [target(f, c) for f, c in enumerate(found)]
-    changes = {ens.names[f]: (x[f], point[f]) for f in range(d) if point[f] != x[f]}
+    changes = {ens.names[f]: (x[f], point[f]) for f in range(d) if found[f] != home[f]}
     return RecourseResult("optimal", point, changes, reached, reached, nodes, seconds, cert)
